@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>夢想計劃 - 旗艦理財投資版</title>
+    <style>
+        :root { --pink: #ffeadb; --yellow: #fff9de; --purple: #d6ccff; --text: #7d6e66; --accent: #ffb7b2; --green: #55efc4; --gold: #ffeaa7; --gray: #f5f6fa; --red: #ff7675; --cyan: #81ecec; }
+        body { font-family: -apple-system, sans-serif; background: var(--pink); color: var(--text); padding: 15px; margin: 0; line-height: 1.4; }
+        .container { max-width: 500px; margin: auto; padding-bottom: 60px; }
+        .card { background: white; padding: 20px; border-radius: 25px; box-shadow: 0 8px 15px rgba(0,0,0,0.03); margin-bottom: 20px; }
+        
+        /* 投資專區樣式 */
+        .invest-badge { background: #a29bfe; color: white; padding: 5px 12px; border-radius: 12px; font-size: 0.8em; font-weight: bold; margin-bottom: 12px; display: inline-block; }
+        .asset-card { background: var(--gray); border-radius: 20px; padding: 15px; margin-bottom: 15px; border-left: 6px solid #a29bfe; position: relative; }
+        .reinvest-mode { border-left-color: #00b894 !important; background: #f0fff4; }
+        .asset-header { display: flex; justify-content: space-between; align-items: center; font-weight: 900; margin-bottom: 10px; border-bottom: 1px solid #ddd; padding-bottom: 5px; }
+        
+        /* 憑單輸入格 */
+        .tax-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+        .input-group { background: white; padding: 8px; border-radius: 12px; border: 1px solid #eee; }
+        .input-group label { font-size: 0.65em; font-weight: 900; display: flex; justify-content: space-between; margin-bottom: 4px; }
+        .tax-status { font-size: 0.85em; padding: 2px 4px; border-radius: 4px; }
+        .status-tax { color: #e67e22; background: #fff5e6; }
+        .status-free { color: #27ae60; background: #e6ffed; }
+        .detail-input { border: 1px solid #eee; width: 100%; padding: 5px; font-size: 0.85em; border-radius: 5px; box-sizing: border-box; }
+
+        /* 定存樣式 */
+        .deposit-row { display: grid; grid-template-columns: 1.2fr 1fr; gap: 8px; margin-top: 8px; }
+
+        /* 成果發表彈窗 */
+        #modal-overlay { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:100; align-items:center; justify-content:center; backdrop-filter: blur(5px); }
+        .modal-content { background:white; width:92%; max-width:450px; border-radius:30px; padding:25px; max-height:90vh; overflow-y:auto; border: 3px solid var(--purple); }
+        .tax-summary-box { background: #f1f2f6; border-radius: 15px; padding: 15px; margin-top: 15px; border: 1px solid #dfe4ea; }
+        
+        /* 按鈕與基礎 */
+        .btn-action { background: var(--accent); color: white; border: none; width: 100%; padding: 15px; border-radius: 20px; font-weight: bold; margin-top: 15px; cursor: pointer; transition: 0.2s; }
+        .btn-action:active { transform: scale(0.98); }
+        .nav-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 15px; }
+        .nav-btn { background: white; padding: 15px; border-radius: 20px; font-weight: bold; color: var(--text); border: none; box-shadow: 0 5px 0px var(--purple); cursor: pointer; }
+        
+        .page { display: none; }
+        .active { display: block; }
+        .item-row { display: flex; gap: 5px; margin-bottom: 8px; }
+        .item-name { flex: 2; background: var(--yellow); border: none; padding: 10px; border-radius: 10px; font-size: 14px; }
+        .item-val { flex: 1.5; background: #fff; border: 1px solid var(--yellow); padding: 10px; border-radius: 10px; text-align: right; font-size: 14px; }
+        table { width:100%; border-collapse:collapse; font-size:11px; margin-top:10px; }
+        th, td { border:1px solid #eee; padding:8px 4px; text-align:right; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div id="home-screen" class="active">
+        <h1 style="color:var(--accent); text-align:center; margin:10px 0; font-weight: 900;">🌸 夢想理財室</h1>
+        
+        <div class="card" style="text-align:center;">
+            <input type="month" id="shared-date" onchange="initHomePage()" style="border:none; background:var(--pink); padding:10px; border-radius:15px; font-weight:bold; color:var(--text); font-size: 1.1em;">
+        </div>
+
+        <div class="card">
+            <div style="font-weight:900; margin-bottom:15px; font-size:1.1em; display:flex; justify-content:space-between;">
+                📈 投資與資產專區 <span>✨</span>
+            </div>
+            
+            <div class="invest-badge">📊 股票/ETF (憑單直對模式)</div>
+            <div id="stock-section"></div>
+
+            <div class="invest-badge" style="background:#55efc4; margin-top:20px;">💰 每月定存追蹤</div>
+            <div id="deposit-section"></div>
+        </div>
+
+        <div class="nav-grid">
+            <button class="nav-btn" onclick="showPage('budget')">預算規劃 ✍️</button>
+            <button class="nav-btn" onclick="showPage('actual')">實際支出 💸</button>
+            <button class="nav-btn" style="background:var(--purple); color:white; grid-column: span 2;" onclick="showSummary()">🏆 年度成發 & 稅務精算</button>
+        </div>
+    </div>
+
+    <div id="app-content" class="page">
+        <button onclick="goHome()" style="background:var(--purple); color:white; border:none; padding:10px 18px; border-radius:12px; margin-bottom:15px; font-weight:bold;">🏠 返回首頁</button>
+        <h2 id="page-title" style="text-align:center; font-weight:900;"></h2>
+        <div class="card">
+            <div class="item-row">
+                <input type="text" class="item-name" value="💰 每月總收入" readonly style="background:var(--pink);">
+                <input type="text" class="item-val" id="income" value="55,000" onblur="formatCurrency(this);">
+            </div>
+            <div id="main-sections"></div>
+            <button class="btn-save btn-action" onclick="savePageData()">保存成果 ✨</button>
+        </div>
+    </div>
+
+    <div id="modal-overlay">
+        <div class="modal-content">
+            <h2 style="text-align:center; font-weight: 900; color: var(--accent); margin-top:0;">🏆 年度夢想成果</h2>
+            <div style="text-align:center; margin-bottom:10px;">
+                <select id="export-year-select" onchange="renderSummaryTable()" style="padding:8px 15px; border-radius:12px; border:2px solid var(--purple); font-weight:bold;"></select>
+            </div>
+            <div id="summary-table-container"></div>
+            <div id="tax-analysis-area"></div>
+            <button onclick="document.getElementById('modal-overlay').style.display='none'" class="btn-action" style="background:#b2bec3;">關閉發表會</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 2025-2026 台灣稅務常數
+    const TAX_DATA = { std: 131000, exe: 97000, sal: 218000, divRate: 0.085, divMax: 80000 };
+    let currentPage = '';
+
+    window.onload = function() {
+        const now = new Date();
+        document.getElementById('shared-date').value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+        initUI();
+        initHomePage();
+    };
+
+    function initUI() {
+        const titles = { 'savings-list': '🔒 強迫儲蓄 (投資種子)', 'fixed-list': '📌 固定支出', 'variable-list': '📉 變動支出' };
+        let html = '';
+        ['savings-list', 'fixed-list', 'variable-list'].forEach(id => {
+            html += `<div style="display:flex; justify-content:space-between; margin-top:15px; font-weight:bold; border-left:4px solid var(--purple); padding-left:8px;"><span>${titles[id]}</span><button onclick="addRow('${id}')" style="background:var(--purple); color:white; border:none; width:22px; height:22px; border-radius:50%;">+</button></div><div id="${id}"></div>`;
+        });
+        document.getElementById('main-sections').innerHTML = html;
+    }
+
+    function initHomePage() {
+        const year = document.getElementById('shared-date').value.split('-')[0];
+        renderInvestSection(year);
+    }
+
+    function renderInvestSection(targetYear) {
+        const stockSection = document.getElementById('stock-section');
+        const depositSection = document.getElementById('deposit-section');
+        stockSection.innerHTML = ''; depositSection.innerHTML = '';
+        let stocks = {}, deposits = [];
+
+        // 自動掃描連動
+        for (let m = 1; m <= 12; m++) {
+            const dKey = `${targetYear}-${String(m).padStart(2, '0')}`;
+            const actual = JSON.parse(localStorage.getItem(`page_actual_${dKey}`));
+            if (actual && actual.savings) {
+                actual.savings.forEach(item => {
+                    const name = item.name.trim();
+                    const val = parseNum(item.val);
+                    if (val <= 0) return;
+                    if (name.includes('存') || name.includes('銀行')) {
+                        deposits.push({ name, val, date: dKey });
+                    } else {
+                        if (!stocks[name]) stocks[name] = 0;
+                        stocks[name] += val;
+                    }
+                });
+            }
+        }
+
+        // 股票渲染
+        Object.keys(stocks).forEach(name => {
+            const key = `stock_ext_${targetYear}_${name}`;
+            const ext = JSON.parse(localStorage.getItem(key)) || { div54c: '', div76: '', div71: '', divOther: '', isReinvest: false, roi: '', note: '' };
+            const totalDiv = parseNum(ext.div54c) + parseNum(ext.div76) + parseNum(ext.div71) + parseNum(ext.divOther);
+            const currentVal = stocks[name] + (ext.isReinvest ? totalDiv : 0);
+
+            stockSection.innerHTML += `
+                <div class="asset-card ${ext.isReinvest ? 'reinvest-mode' : ''}">
+                    <div class="asset-header"><span>${name}</span><span>$${currentVal.toLocaleString()}</span></div>
+                    <div class="tax-grid">
+                        <div class="input-group"><label>54C/54D <span class="tax-status status-tax">🟠 應稅</span></label><input class="detail-input" value="${ext.div54c}" onblur="saveExt('${key}','div54c',this.value); initHomePage();"></div>
+                        <div class="input-group"><label>76/71代碼 <span class="tax-status status-free">🟢 免稅</span></label><input class="detail-input" value="${ext.div76}" onblur="saveExt('${key}','div76',this.value); initHomePage();"></div>
+                        <div class="input-group"><label>平準金 <span class="tax-status status-free">🟢 免稅</span></label><input class="detail-input" value="${ext.divOther}" onblur="saveExt('${key}','divOther',this.value); initHomePage();"></div>
+                        <div class="input-group"><label>報酬率 %</label><input class="detail-input" placeholder="ROI" value="${ext.roi}" onblur="saveExt('${key}','roi',this.value)"></div>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; margin-top:12px; font-size:0.75em;">
+                        <span style="color:#888;">原始投入: $${stocks[name].toLocaleString()}</span>
+                        <div style="font-weight:bold;">
+                            <input type="checkbox" id="reinv_${name}" ${ext.isReinvest ? 'checked' : ''} onchange="saveExt('${key}','isReinvest',this.checked); initHomePage();">
+                            <label for="reinv_${name}">股息再投入 🔄</label>
+                        </div>
+                    </div>
+                </div>`;
+        });
+
+        // 定存渲染
+        deposits.forEach((dep, i) => {
+            const key = `dep_ext_${targetYear}_${dep.name}_${i}`;
+            const ext = JSON.parse(localStorage.getItem(key)) || { period: '1年', expire: '', auto: '續存' };
+            depositSection.innerHTML += `
+                <div class="asset-card" style="border-left-color:#55efc4;">
+                    <div class="asset-header"><span>${dep.name}</span><span style="color:#00b894;">$${dep.val.toLocaleString()}</span></div>
+                    <div style="font-size:0.7em; color:#888;">${dep.date} 存入</div>
+                    <div class="deposit-row">
+                        <div><label>⏳ 存期</label><input class="detail-input" value="${ext.period}" onblur="saveExt('${key}','period',this.value)"></div>
+                        <div><label>📅 到期日</label><input type="date" class="detail-input" value="${ext.expire}" onblur="saveExt('${key}','expire',this.value)"></div>
+                    </div>
+                </div>`;
+        });
+    }
+
+    function showSummary() {
+        const years = new Set();
+        for (let i = 0; i < localStorage.length; i++) {
+            const m = localStorage.key(i).match(/20\d{2}/);
+            if (m) years.add(m[0]);
+        }
+        const select = document.getElementById('export-year-select');
+        select.innerHTML = '';
+        const sortedYears = Array.from(years).sort((a,b)=>b-a);
+        if(!sortedYears.length) sortedYears.push(new Date().getFullYear().toString());
+        sortedYears.forEach(y => { select.innerHTML += `<option value="${y}">${y}年</option>`; });
+        renderSummaryTable();
+        document.getElementById('modal-overlay').style.display = 'flex';
+    }
+
+    function renderSummaryTable() {
+        const targetYear = document.getElementById('export-year-select').value;
+        let yearIn = 0, yearSave = 0, total54C = 0, totalFree = 0, reinvestTotal = 0;
+        let tableHtml = `<table><tr><th>月份</th><th>收入</th><th>支出</th><th>圓夢金</th></tr>`;
+
+        for (let m = 1; m <= 12; m++) {
+            const dKey = `${targetYear}-${String(m).padStart(2, '0')}`;
+            const actual = JSON.parse(localStorage.getItem(`page_actual_${dKey}`));
+            const inc = actual ? parseNum(actual.income) : 0;
+            const exp = actual ? ['savings','fixed','variable'].reduce((s,k)=>s+actual[k].reduce((ss,i)=>ss+parseNum(i.val),0),0) : 0;
+            const home = JSON.parse(localStorage.getItem('home_data_' + dKey));
+            const sav = home ? home.assets.reduce((s,i)=>s+parseNum(i.val),0) : 0;
+            if (inc || exp || sav) {
+                tableHtml += `<tr><td>${m}月</td><td>${inc.toLocaleString()}</td><td>${exp.toLocaleString()}</td><td style="font-weight:bold; color:#a29bfe;">${sav.toLocaleString()}</td></tr>`;
+                yearIn += inc; yearSave += sav;
+            }
+        }
+
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key.startsWith(`stock_ext_${targetYear}_`)) {
+                const ext = JSON.parse(localStorage.getItem(key));
+                total54C += parseNum(ext.div54c);
+                totalFree += (parseNum(ext.div76) + parseNum(ext.divOther));
+                if (ext.isReinvest) reinvestTotal += (parseNum(ext.div54c) + parseNum(ext.div76) + parseNum(ext.divOther));
+            }
+        }
+
+        const netIncome = Math.max(0, (yearIn + total54C) - TAX_DATA.std - TAX_DATA.exe - TAX_DATA.sal);
+        const rawTax = netIncome <= 590000 ? netIncome * 0.05 : (netIncome * 0.12 - 41300);
+        const credit = Math.min(total54C * TAX_DATA.divRate, TAX_DATA.divMax);
+        const finalTax = rawTax - credit;
+
+        document.getElementById('summary-table-container').innerHTML = tableHtml + `</table>`;
+        document.getElementById('tax-analysis-area').innerHTML = `
+            <div class="tax-summary-box">
+                <div style="font-weight:900; color:#a29bfe; margin-bottom:10px; border-bottom:1px solid #ddd;">⚖️ 年度稅務與複利結算</div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:5px;"><span>應稅股利總額 (54C)</span><span style="color:var(--red); font-weight:bold;">$${total54C.toLocaleString()}</span></div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:5px;"><span>免稅股利總額 (76/平準)</span><span style="color:var(--green); font-weight:bold;">$${totalFree.toLocaleString()}</span></div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:5px;"><span>股利 8.5% 抵減稅額</span><span style="color:var(--green);">-$${Math.round(credit).toLocaleString()}</span></div>
+                <div style="display:flex; justify-content:space-between; font-size:1.1em; font-weight:900; margin-top:8px; padding-top:8px; border-top:1px dashed #ccc;">
+                    <span>預估${finalTax >= 0 ? '需繳稅' : '可退稅'}</span>
+                    <span style="color:${finalTax >= 0 ? 'var(--red)' : 'var(--green)'}">$${Math.abs(Math.round(finalTax)).toLocaleString()}</span>
+                </div>
+                <div style="margin-top:15px; background:white; padding:10px; border-radius:10px; border:1px solid var(--green);">
+                    <div style="display:flex; justify-content:space-between; font-weight:bold; color:#00b894;"><span>✨ 複利加速貢獻</span><span>+$${reinvestTotal.toLocaleString()}</span></div>
+                    <div style="font-size:0.7em; color:#999; margin-top:4px;">這是妳靠「股息再投入」自動增加的資產！</div>
+                </div>
+            </div>`;
+    }
+
+    // --- 核心工具函數 ---
+    function saveExt(k, f, v) { let d = JSON.parse(localStorage.getItem(k)) || {}; d[f] = v; localStorage.setItem(k, JSON.stringify(d)); }
+    function parseNum(s) { return parseFloat(String(s).replace(/,/g,'')) || 0; }
+    function formatCurrency(i) { let v = i.value.replace(/,/g,''); if(!isNaN(v) && v!=="") i.value = Number(v).toLocaleString(); }
+    function getListData(id) { return Array.from(document.querySelectorAll(`#${id} .item-row`)).map(row => ({ name: row.querySelectorAll('input')[0].value, val: row.querySelectorAll('input')[1].value })); }
+    
+    function showPage(type) {
+        currentPage = type;
+        document.getElementById('home-screen').classList.remove('active');
+        document.getElementById('app-content').classList.add('active');
+        document.getElementById('page-title').innerText = type === 'budget' ? '🌸 預算規劃' : '💸 實際成果';
+        loadPageData();
+    }
+
+    function savePageData() {
+        const date = document.getElementById('shared-date').value;
+        const data = { income: document.getElementById('income').value, savings: getListData('savings-list'), fixed: getListData('fixed-list'), variable: getListData('variable-list') };
+        localStorage.setItem(`page_${currentPage}_${date}`, JSON.stringify(data));
+        alert("本月資料已妥善存檔！✨");
+    }
+
+    function loadPageData() {
+        const date = document.getElementById('shared-date').value;
+        ['savings-list', 'fixed-list', 'variable-list'].forEach(id => document.getElementById(id).innerHTML = '');
+        const data = JSON.parse(localStorage.getItem(`page_${currentPage}_${date}`));
+        if(data) {
+            document.getElementById('income').value = data.income;
+            ['savings', 'fixed', 'variable'].forEach(k => data[k].forEach(i => addRow(k+'-list', i.name, i.val)));
+        }
+    }
+
+    function addRow(id, n='', v='0') {
+        const div = document.createElement('div'); div.className='item-row';
+        div.innerHTML=`<input type="text" class="item-name" value="${n}"><input type="text" class="item-val" value="${v}" onblur="formatCurrency(this);"><button onclick="this.parentElement.remove();" style="border:none; background:none; color:var(--accent); font-size:1.2em;">✕</button>`;
+        document.getElementById(id).appendChild(div);
+    }
+
+    function goHome() { document.getElementById('app-content').classList.remove('active'); document.getElementById('home-screen').classList.add('active'); initHomePage(); }
+</script>
+</body>
+</html>
